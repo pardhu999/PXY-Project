@@ -1,6 +1,8 @@
 'use client'
 
 import { useState } from 'react'
+import { toast } from 'sonner'
+import { createApiKey } from '../apiservices/api'
 import { Button } from '../common/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '../common/ui/card'
 import { Input } from '../common/ui/input'
@@ -204,6 +206,7 @@ const NotificationSetting = ({
 export function ProfilePage({ onBack, userWallet }: ProfilePageProps) {
   // State Management
   const [apiKeys, setApiKeys] = useState<APIKey[]>(mockAPIKeys)
+  const [isCreatingKey, setIsCreatingKey] = useState(false)
   const [notifications, setNotifications] = useState<Notification[]>(mockNotifications)
   const [profile, setProfile] = useState({
     name: 'PYX',
@@ -302,6 +305,43 @@ const validatePassword = (password: string) => {
 
   return errors.length > 0 ? `Password must contain ${errors.join(", ")}` : ''
 }
+
+
+  const handleGenerateNewKey = async () => {
+    if (isCreatingKey) return
+    setIsCreatingKey(true)
+    try {
+      const userId = (typeof window !== 'undefined' ? localStorage.getItem('userId') : null) || '123'
+      const payload = { name: 'MyServiceKey', permissions: ['read', 'write', 'admin'] }
+
+      const result: any = await createApiKey(userId, payload)
+      const newKeyValue = typeof result === 'string'
+        ? result
+        : (result?.key || result?.apiKey || result?.token || result?.secret || result?.value || '')
+
+      const newKey: APIKey = {
+        id: String(Date.now()),
+        name: payload.name,
+        key: newKeyValue,
+        created: new Date().toISOString().slice(0, 10),
+        lastUsed: 'just now',
+        permissions: payload.permissions,
+        isVisible: false
+      }
+      if (!newKey.key) {
+        toast.error('No API key returned from server')
+        return
+      }
+      setApiKeys(prev => [newKey, ...prev])
+      toast.success('API key generated successfully')
+    } catch (err: any) {
+      console.error('Failed to generate API key', err)
+      const message = err?.message || 'Failed to generate API key'
+      toast.error(message)
+    } finally {
+      setIsCreatingKey(false)
+    }
+  }
 
 
   return (
@@ -467,9 +507,9 @@ const validatePassword = (password: string) => {
                       Manage your API keys for programmatic access
                     </CardDescription>
                   </div>
-                  <Button className="text-black">
+                  <Button className="text-black" onClick={handleGenerateNewKey} disabled={isCreatingKey}>
                     <Plus className="h-4 w-4 mr-2" />
-                    Generate New Key
+                    {isCreatingKey ? 'Generating...' : 'Generate New Key'}
                   </Button>
                 </div>
               </CardHeader>

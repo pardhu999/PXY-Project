@@ -1,6 +1,7 @@
 'use client'
 
 import { useState } from 'react'
+import { createApiKey } from '../apiservices/api'
 import { Button } from '../common/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '../common/ui/card'
 import { Badge } from '../common/ui/badge'
@@ -54,7 +55,7 @@ export function APIManagementPage({ apiData, onBack }: APIManagementPageProps) {
   const [isEditing, setIsEditing] = useState(false)
 
   // Mock data
-  const apiKey = 'PYX_sk_test_4f7c8b9e2d1a3f6c9b8e2d1a3f6c9b8e'
+  const [apiKey, setApiKey] = useState('PYX_sk_test_4f7c8b9e2d1a3f6c9b8e2d1a3f6c9b8e')
   const apiEndpoint = `https://PYX.ai/api/agents/${apiData.id}`
   const webhookSecret = 'whsec_8f3e4d2c9b7a6e5f4d3c2b1a0e9f8d7c'
 
@@ -63,8 +64,28 @@ export function APIManagementPage({ apiData, onBack }: APIManagementPageProps) {
     toast.success(`${label} copied to clipboard!`)
   }
 
+  const handleCreateKey = async () => {
+    const userId = (typeof window !== 'undefined' ? localStorage.getItem('userId') : null) || '123'
+    const payload = {
+      name: 'MyServiceKey',
+      permissions: ['read', 'write', 'admin']
+    }
+
+    try {
+      const res: any = await createApiKey(userId, payload)
+      const newKey = typeof res === 'string' ? res : (res?.key || res?.apiKey || res?.value || '')
+      if (newKey) {
+        setApiKey(newKey)
+      }
+      toast.success('API key created successfully!')
+    } catch (err: any) {
+      console.error('Error creating API Key:', err)
+      toast.error(err?.message || 'Failed to create API key')
+    }
+  }
+
   const regenerateApiKey = () => {
-    toast.success('API key regenerated successfully!')
+    handleCreateKey()
   }
 
   const regenerateWebhookSecret = () => {
